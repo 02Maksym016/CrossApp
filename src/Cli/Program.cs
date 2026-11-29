@@ -1,4 +1,5 @@
 ﻿
+
 using Core;
 using Core.Abstractions;
 using Core.Services;
@@ -7,14 +8,53 @@ using Core.Events;
 using Core.Reports;
 using Core.Domain;
 
+using System.Reflection;
+using Core.Configuration;
+using Microsoft.Extensions.Configuration;
+
+var envName = Environment.GetEnvironmentVariable("CROSSAPP_ENVIRONMENT")
+    ?? "Development";
+
+var config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+    .AddJsonFile($"appsettings.{envName}.json", optional: true)
+    .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)
+    .AddEnvironmentVariables(prefix: "CROSSAPP_")
+    .Build();
+
+var options = config.Get<AppOptions>() ?? new AppOptions();
+
+var apiKey = config["Integration:ApiKey"];
+
+Console.WriteLine(
+    apiKey is null
+        ? "API-ключ: не заданий"
+        : $"API-ключ: присутній, довжина {apiKey.Length}");
+
 bool useFile = args.Contains("--file");
 
 string command = args.FirstOrDefault(
     arg => !arg.StartsWith("--")) ?? "report-top";
 
+var legacyPath = Environment.GetEnvironmentVariable("CROSSAPP_DATA_PATH");
+
+var storageOptions = new StorageOptions
+{
+    DataPath = string.IsNullOrWhiteSpace(legacyPath)
+        ? options.Storage.DataPath
+        : legacyPath,
+    FileName = options.Storage.FileName
+};
+
+var fullDataPath = storageOptions.ResolveFullPath(
+    AppContext.BaseDirectory);
+
 ICinemaStore store = useFile
-    ? new FileCinemaStore(Path.Combine("data", "movies.json"))
+    ? new FileCinemaStore(fullDataPath)
     : new InMemoryCinemaStore(SampleData.CreateMovies());
+
+Console.WriteLine($"Шлях до файлу даних: {fullDataPath}");
 
 CinemaService service = new(store);
 
@@ -92,8 +132,12 @@ if (command != "demo-events")
 
         case "import":
             {
-                string importPath = Path.Combine(
-                    "data", "import-movies.json");
+                string importRoot = Path.IsPathRooted(storageOptions.DataPath)
+                    ? storageOptions.DataPath
+                    : Path.Combine(AppContext.BaseDirectory, storageOptions.DataPath);
+
+                string importPath = Path.GetFullPath(
+                    Path.Combine(importRoot, "import-movies.json"));
 
                 using var cts = new CancellationTokenSource();
 

@@ -106,6 +106,9 @@ public sealed class FileCinemaStore : ICinemaStore
                 WriteIndented = true
             });
 
-        File.WriteAllText(_filePath, json);
+        string tempPath = _filePath + ".tmp";
+
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, _filePath, true);
     }
 }
