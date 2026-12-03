@@ -1,0 +1,43 @@
+@baseUrl = http://localhost:5080
+
+### Отримати всі фільми
+GET {{baseUrl}}/api/movies
+
+### Отримати один фільм
+GET {{baseUrl}}/api/movies/M-001
+
+### Створити фільм
+POST {{baseUrl}}/api/movies
+Content-Type: application/json
+
+{
+  "title": "Дюна",
+  "genre": "Фантастика",
+  "year": 2021,
+  "duration": 155
+}
+
+### Створити фільм з некоректними даними
+POST {{baseUrl}}/api/movies
+Content-Type: application/json
+
+{
+  "title": "",
+  "genre": "",
+  "year": 1800,
+  "duration": 0
+}
+
+### Оновити фільм
+PUT {{baseUrl}}/api/movies/M-001
+Content-Type: application/json
+
+{
+  "title": "Інтерстеллар",
+  "genre": "Фантастика",
+  "year": 2014,
+  "duration": 170
+}
+
+### Видалити фільм
+DELETE {{baseUrl}}/api/movies/M-001
